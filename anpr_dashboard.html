@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChromaPlate // Netrunner Telemetry Deck</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #100D19; /* Your deep dark base */
+  --surface:     #2B1D4C; /* Your vibrant deep iris plum */
+  --card:        #151122; /* High-contrast nested slate card void */
+  --hover:       #372563; 
+  --border:      rgba(223, 176, 178, 0.15); /* Micro-thin neon rules matching rose palette */
+  --border-neon: #DFB0B2; /* Rose Gold/Neon Pink blast anchor */
+  --t1:          #FBE4D8; /* Cream high-intensity illumination text */
+  --t2:          #DFB0B2; /* Rose Gold telemetry subtitle array */
+  --t3:          #554470; /* Corrupted/Dimmed dark violet */
+  --neon-cyan:   #00f0ff; /* Chroma Netrunning System cyan */
+  --neon-pink:   #ff0055; /* Scanning alert pink */
+  --neon-yellow: #ffee00; /* Caution alert vector */
+  --rl:          4px;     /* Edgy, cybernetic sharp radius configuration */
+}
+
+body {
+  background: var(--bg);
+  color: var(--t1);
+  font-family: 'JetBrains Mono', monospace; /* Monospace system formatting mapped everywhere */
+  font-size: 12px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1440px; margin: 0 auto; }
+
+.topbar {
+  height: 60px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border-neon);
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  box-shadow: 0 0 15px rgba(223, 176, 178, 0.1);
+}
+.logo-name { font-size: 15px; font-weight: 700; letter-spacing: 0.05em; color: var(--t1); }
+.logo-name em { color: var(--neon-cyan); font-style: normal; text-shadow: 0 0 8px var(--neon-cyan); }
+.topbar-right { display:flex; align-items:center; gap:14px; }
+.live-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  color: var(--neon-cyan); background: rgba(0,240,255,0.08);
+  border: 1px solid var(--neon-cyan); border-radius: 2px; padding: 2px 8px;
+  box-shadow: 0 0 6px rgba(0,240,255,0.2);
+}
+.clock { font-size: 12px; color: var(--t2); font-weight: 700; }
+
+.content { padding: 24px; }
+
+.control-deck {
+  background: var(--surface);
+  border-left: 4px solid var(--border-neon);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--rl);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 16px;
+}
+
+.video-log-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; margin-bottom: 20px; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--rl); padding: 20px; position: relative; }
+.panel::before { content: ''; position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-top: 2px solid var(--border-neon); border-left: 2px solid var(--border-neon); }
+.ph { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px dashed var(--border); padding-bottom: 10px; }
+.pt { font-size: 12px; font-weight: 700; color: var(--t1); letter-spacing: 0.05em; text-transform: uppercase; }
+.ps { font-size: 10px; color: var(--t2); margin-top: 2px; }
+.pbadge { font-size: 9px; font-weight: 700; letter-spacing: .08em; border-radius: 2px; padding: 2px 6px; border: 1px solid; text-transform: uppercase; }
+.pb-blue { color: var(--neon-cyan); border-color: var(--neon-cyan); background: rgba(0,240,255,0.04); text-shadow: 0 0 4px var(--neon-cyan); }
+
+/* Tactical Video Terminal Frame */
+.video-container {
+  width: 100%; height: 380px; background: #07050b; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid rgba(0,240,255,0.15);
+  position: relative;
+}
+.video-container::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(18, 16, 28, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03)); background-size: 100% 4px, 6px 100%; pointer-events: none; }
+.video-feed { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Cyber KPI Grid Framework */
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--rl); padding: 16px; position: relative; overflow: hidden; }
+.kpi::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background: var(--border-neon); }
+.kpi.k-gold::after { background: var(--neon-yellow); }
+.kpi.k-green::after { background: var(--neon-cyan); }
+.kpi.k-red::after { background: var(--neon-pink); }
+.kpi-lbl { font-size: 9px; color: var(--t2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.kpi-val { font-size: 24px; font-weight: 700; color: var(--t1); line-height: 1; text-shadow: 0 0 6px rgba(251,228,216,0.15); }
+
+/* Analytical Donut Module */
+.donut-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
+.donut-ring { position: relative; width: 120px; height: 120px; margin-bottom: 12px; }
+.donut-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.donut-num { font-size: 18px; font-weight: 700; color: var(--t1); line-height: 1; }
+.donut-sub { font-size: 9px; color: var(--t2); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+.d-legend { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0 4px; }
+.d-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+.d-left { display: flex; align-items: center; gap: 6px; color: var(--t2); }
+.d-swatch { width: 8px; height: 8px; border-radius: 1px; flex-shrink: 0; }
+.d-val { font-weight: 700; color: var(--t1); }
+
+/* Filters & Inputs Configuration */
+.filter-bar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.search-input { background: var(--bg); border: 1px solid var(--border2); border-radius: 4px; color: var(--t1); padding: 6px 12px; font-size: 12px; font-family: inherit; outline: none; min-width: 180px; }
+.search-input:focus { border-color: var(--neon-cyan); box-shadow: 0 0 8px rgba(0,240,255,0.15); }
+.sort-pill { background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; color: var(--t2); padding: 6px 12px; font-size: 11px; font-family: inherit; font-weight: 700; cursor: pointer; }
+.sort-pill.on { color: var(--neon-cyan); border-color: var(--neon-cyan); background: rgba(0,240,255,0.05); }
+
+/* Multi-Colored Operational Execution Button Links */
+.export-btn { background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; color: var(--t1); padding: 8px 16px; font-size: 11px; font-family: inherit; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.1s; }
+.export-btn:hover { background: var(--hover); border-color: var(--border-neon); }
+#startProcBtn.export-btn { background: var(--border-neon); color: var(--bg); border-color: var(--border-neon); box-shadow: 0 0 10px rgba(223,176,178,0.25); }
+#startProcBtn.export-btn:hover { background: #fcebeb; box-shadow: 0 0 14px rgba(223,176,178,0.4); }
+#expBtn.export-btn { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+
+/* Tactical Telemetry Data Deck Grid */
+table { width: 100%; border-collapse: collapse; font-size: 11px; }
+thead th { padding: 10px; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: var(--t2); border-bottom: 1px solid var(--border2); font-weight: 700; }
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: rgba(251,228,216,0.02); }
+tbody td { padding: 10px; color: var(--t1); vertical-align: middle; }
+td.plate-cell { font-size: 13px; font-weight: 700; color: #ffffff; letter-spacing: .04em; text-shadow: 0 0 4px rgba(255,255,255,0.2); }
+
+.bar-wrap { display: flex; align-items: center; gap: 7px; }
+.bar-track { flex: 1; height: 4px; border-radius: 1px; background: var(--bg); min-width: 55px; overflow: hidden; }
+.bar-fill { height: 100%; }
+.bar-pct { font-size: 11px; color: var(--t2); min-width: 34px; text-align: right; font-weight: 700; }
+.ftag-frame { display: inline-block; background: var(--surface); color: var(--t1); border: 1px solid var(--border2); border-radius: 2px; padding: 1px 5px; font-size: 10px; }
+
+/* Micro Pill Status Indicators */
+.stat-pill { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 10px; padding: 1px 8px; border-radius: 2px; border: 1px solid; text-transform: uppercase; }
+.st-green { color: var(--neon-cyan); background: rgba(0,240,255,0.03); border-color: rgba(0,240,255,0.2); text-shadow: 0 0 4px var(--neon-cyan); }
+.st-gold  { color: var(--neon-yellow); background: rgba(255,238,0,0.03); border-color: rgba(255,238,0,0.2); text-shadow: 0 0 4px var(--neon-yellow); }
+.st-red   { color: var(--neon-pink); background: rgba(255,0,85,0.03); border-color: rgba(255,0,85,0.2); text-shadow: 0 0 4px var(--neon-pink); }
+
+/* Kernel Trace Console Terminal Stream Output */
+.log-scroll { height: 326px; overflow-y: auto; padding-right: 4px; }
+.log-entry { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px dashed rgba(255,255,255,0.03); font-size: 11px; }
+.log-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+.log-ts { color: var(--t3); min-width: 66px; font-weight: 700; }
+.log-txt { color: var(--t2); }
+.log-txt b { color: var(--neon-cyan); font-weight: 700; }
+.empty { text-align: center; padding: 36px 20px; color: var(--t3); font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div class="main">
+  <div class="topbar">
+    <div class="logo-name">Plate<em>Vision</em> // Netrunner Ingestion Deck</div>
+    <div class="topbar-right">
+      <span class="live-badge">● KERNEL LINK ACTIVE</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="control-deck">
+      <button class="export-btn" onclick="handleBrowse()">📂 Mount Target File</button>
+      <div id="selectedFilePath" style="color: var(--t2); font-size: 11px; flex: 1;">Awaiting file tracking pointer allocation sequences...</div>
+      <button id="startProcBtn" class="export-btn" style="display: none;" onclick="handleStartProcess()">⚡ Ingest Matrix</button>
+    </div>
+
+    <div class="video-log-row">
+      <div class="panel">
+        <div class="ph">
+          <div><div class="pt">Target Vector Frame Stream</div><div class="ps">Neural bounding detection raster</div></div>
+          <span class="pbadge pb-blue">Live Telemetry</span>
+        </div>
+        <div class="video-container">
+          <img id="videoFeedFrame" class="video-feed" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23554470' font-size='6' font-family='monospace'>LINK_IDLE</text></svg>">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Kernel Execution Trace</div><div class="ps">Real-time compilation tracking strings</div></div></div>
+        <div class="log-scroll" id="logScroll">
+          <div class="log-entry">
+            <span class="log-dot" style="background:var(--border-neon)"></span>
+            <span class="log-ts" id="initTs">--:--:--</span>
+            <span class="log-txt"><b>Deck</b> terminal active. Awaiting media target compilation inputs.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi k-gold"><div class="kpi-lbl">Tracked Objects</div><div class="kpi-val" id="k-total">—</div></div>
+      <div class="kpi k-green"><div class="kpi-lbl">Mean Core Confidence</div><div class="kpi-val" id="k-avg">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Verified Vectors</div><div class="kpi-val" id="k-high">—</div></div>
+      <div class="kpi k-red"><div class="kpi-lbl">Anomaly Flag Violations</div><div class="kpi-val" id="k-low">—</div></div>
+    </div>
+
+    <div class="row2">
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Confidence Distribution Array</div><div class="ps">OCR precision processing segment bins</div></div></div>
+        <div style="position:relative;height:190px;">
+          <canvas id="histChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Vector Classification Splitting</div><div class="ps">Proportional accuracy classification segmentation ratios</div></div></div>
+        <div class="donut-wrap">
+          <div class="donut-ring">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-mid">
+              <span class="donut-num" id="d-center">—</span>
+              <span class="donut-sub">NET_CONF</span>
+            </div>
+          </div>
+          <div class="d-legend" id="d-legend">
+            <div class="d-row"><div class="d-left"><span class="d-swatch" style="background:var(--neon-cyan)"></span>Verified Matrix ≥80%</div><span class="d-val" id="dl-h">—</span></div>
+            <div class="d-row"><div class="d-left"><span class="d-swatch" style="background:var(--neon-yellow)"></span>Review Target 50–80%</div><span class="d-val" id="dl-m">—</span></div>
+            <div class="d-row"><div class="d-left"><span class="d-swatch" style="background:var(--neon-pink)"></span>Low Confidence &lt;50%</div><span class="d-val" id="dl-l">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Decoded Target Registration Map</div><div class="ps" id="tbl-sub">Inference loops active output datasets...</div></div>
+        <button class="export-btn" id="expBtn" style="display:none;" onclick="doExport()">↓ Download Database CSV</button>
+      </div>
+      <div class="filter-bar" id="filterBar" style="display:none;">
+        <input class="search-input" id="searchQ" placeholder="Filter registration entries…" oninput="renderTable()">
+        <button class="sort-pill" id="sp-conf" onclick="setSort('conf')">Sort Confidence</button>
+        <button class="sort-pill" id="sp-frame" onclick="setSort('frame')">Sort Frame Index</button>
+        <button class="sort-pill on" id="sp-idx" onclick="setSort('idx')">Original Stream Order</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Registration Plate Code</th>
+              <th style="min-width:140px;">Model Confidence Value</th>
+              <th>Trigger Sequence Frame</th>
+              <th>Verification Node</th>
+            </tr>
+          </thead>
+          <tbody id="tBody">
+            <tr><td colspan="5"><div class="empty">Mount file targets and execute script models to construct localized target streams</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let plates = [];
+let sortBy = 'idx';
+let hChart, dChart;
+let selectedLocalPath = "";
+
+function tick() {
+  const t = new Date().toLocaleTimeString('en-GB');
+  document.getElementById('clock').textContent = t;
+  if (document.getElementById('initTs').textContent === '--:--:--')
+    document.getElementById('initTs').textContent = t;
+}
+tick(); setInterval(tick, 1000);
+
+function updateVideoFrame(base64Str) {
+  document.getElementById('videoFeedFrame').src = "data:image/jpeg;base64," + base64Str;
+}
+
+function handleBrowse() {
+  if (window.pywebview && window.pywebview.api) {
+    window.pywebview.api.open_file_dialog().then(path => {
+      if (path) {
+        selectedLocalPath = path;
+        document.getElementById('selectedFilePath').textContent = path;
+        document.getElementById('startProcBtn').style.display = 'inline-block';
+        log(`Queued Target: <b>${path.split('\\').pop()}</b>`, 'accent');
+      }
+    });
+  }
+}
+
+function handleStartProcess() {
+  if (!selectedLocalPath) return;
+  const btn = document.getElementById('startProcBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ INGESTING NET_FEED INF...';
+  
+  window.pywebview.api.process_video(selectedLocalPath).then(res => {
+    if (res.status !== "started") {
+      btn.disabled = false;
+      btn.textContent = '⚡ Ingest Matrix';
+      log(`Kernel error initializing stream threads: ${res.message}`, 'red');
+    }
+  });
+}
+
+function onProcessingFinished(jsonStr) {
+  const res = JSON.parse(jsonStr);
+  const btn = document.getElementById('startProcBtn');
+  btn.disabled = false;
+  btn.textContent = '⚡ Ingest Matrix';
+  
+  if (res.status === "success") {
+    log(`Inference array matrix compiled successfully. Mapping elements.`, 'green');
+    ingest(res.data, res.filename);
+  } else {
+    log(`Error: ${res.message}`, 'red');
+  }
+}
+
+function ingest(rows, fname) {
+  plates = rows.map((r, i) => {
+    const p = String(r['License Plate'] || '').trim().toUpperCase();
+    const c = parseFloat(r['Confidence'] || 0);
+    const f = parseInt(r['First Frame'] || 0);
+    return { idx: i, plate: p, conf: isNaN(c)?0:c, frame: isNaN(f)?0:f };
+  }).filter(r => r.plate.length >= 2);
+  renderAll();
+}
+
+function renderAll() {
+  const n = plates.length;
+  const avg = n ? plates.reduce((a,b) => a+b.conf, 0)/n : 0;
+  const hi = plates.filter(p => p.conf >= .8).length;
+  const lo = plates.filter(p => p.conf < .5).length;
+  
+  document.getElementById('k-total').textContent = n;
+  document.getElementById('k-avg').textContent = (avg*100).toFixed(1)+'%';
+  document.getElementById('k-high').textContent = hi;
+  document.getElementById('k-low').textContent = lo;
+  
+  renderTable();
+  buildCharts(hi, n - hi - lo, lo, avg);
+  document.getElementById('filterBar').style.display = 'flex';
+  document.getElementById('expBtn').style.display = 'inline-block';
+}
+
+function renderTable() {
+  const q = document.getElementById('searchQ').value.toLowerCase();
+  let data = plates.filter(p => p.plate.toLowerCase().includes(q));
+  if (sortBy === 'conf') data = [...data].sort((a,b) => b.conf - a.conf);
+  else if (sortBy === 'frame') data = [...data].sort((a,b) => a.frame - b.frame);
+
+  document.getElementById('tbl-sub').textContent = `${data.length} vectors indexed`;
+  if (!data.length) {
+    document.getElementById('tBody').innerHTML = '<tr><td colspan="5"><div class="empty">No active vectors matching block data parameters</div></td></tr>';
+    return;
+  }
+
+  document.getElementById('tBody').innerHTML = data.map((p, i) => {
+    const pct = Math.round(p.conf * 100);
+    const fillColor = pct >= 80 ? 'var(--neon-cyan)' : pct >= 50 ? 'var(--neon-yellow)' : 'var(--neon-pink)';
+    const badgeStyle = pct >= 80 ? 'st-green' : pct >= 50 ? 'st-gold' : 'st-red';
+    const statusLabel = pct >= 80 ? 'Verified' : pct >= 50 ? 'Review' : 'Anomaly';
+    return `<tr>
+      <td style="color:var(--t3); font-weight:700;">${String(i+1).padStart(2, '0')}</td>
+      <td class="plate-cell">${p.plate}</td>
+      <td><div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${fillColor};box-shadow:0 0 4px ${fillColor}"></div></div>
+        <span class="bar-pct">${pct}%</span>
+      </div></td>
+      <td><span class="ftag-frame">seq_f.${String(p.frame).padStart(3, '0')}</span></td>
+      <td><span class="stat-pill ${badgeStyle}">${statusLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function setSort(mode) {
+  sortBy = mode;
+  ['conf','frame','idx'].forEach(m => document.getElementById('sp-'+m).classList.toggle('on', m===mode));
+  renderTable();
+}
+
+function buildCharts(hi, mi, lo, avg) {
+  const bins = Array(10).fill(0);
+  plates.forEach(p => bins[Math.min(9, Math.floor(p.conf*10))]++);
+  
+  if (hChart) hChart.destroy();
+  hChart = new Chart(document.getElementById('histChart'), {
+    type:'bar',
+    data:{ labels: ['0%','10%','20%','30%','40%','50%','60%','70%','80%','90%'], datasets:[{ data:bins, backgroundColor:bins.map((_,i)=>i<5?'rgba(255,0,85,0.15)':i<8?'rgba(255,238,0,0.15)':'rgba(0,240,255,0.15)'), borderColor:bins.map((_,i)=>i<5?'var(--neon-pink)':i<8?'var(--neon-yellow)':'var(--neon-cyan)'), borderWidth:1.5, borderRadius:1 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'var(--t2)'},grid:{color:'rgba(255,255,255,0.01)'}},y:{beginAtZero:true,ticks:{color:'var(--t2)'},grid:{color:'rgba(255,255,255,0.02)'}}} }
+  });
+
+  document.getElementById('d-center').textContent = (avg*100).toFixed(0)+'%';
+  document.getElementById('dl-h').textContent = hi;
+  document.getElementById('dl-m').textContent = mi;
+  document.getElementById('dl-l').textContent = lo;
+  
+  if (dChart) dChart.destroy();
+  dChart = new Chart(document.getElementById('donutChart'), {
+    type:'doughnut',
+    data:{ datasets:[{ data:[hi,mi,lo], backgroundColor:['rgba(0,240,255,0.15)','rgba(255,238,0,0.15)','rgba(255,0,85,0.15)'], borderColor:['var(--neon-cyan)','var(--neon-yellow)','var(--neon-pink)'], borderWidth:1.5 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'74%', plugins:{legend:{display:false}} }
+  });
+}
+
+function doExport() {
+  const csv = ['Plate,Confidence (%),First Frame,Status', ...plates.map(p => `${p.plate},${Math.round(p.conf*100)},${p.frame},${p.conf>=0.8?'Verified':p.conf>=0.5?'Review':'Anomaly'}`)].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'plates_export.csv';
+  a.click();
+}
+
+function log(msg, color='accent') {
+  const colors = { accent:'var(--border-neon)', green:'var(--neon-cyan)', red:'var(--neon-pink)' };
+  const wrap = document.getElementById('logScroll');
+  const el = document.createElement('div');
+  el.className = 'log-entry';
+  el.innerHTML = `<span class="log-dot" style="background:${colors[color]||colors.accent}"></span><span class="log-ts">${new Date().toLocaleTimeString('en-GB')}</span><span class="log-txt">${msg}</span>`;
+  wrap.insertBefore(el, wrap.firstChild);
+}
+</script>
+</body>
+</html>
